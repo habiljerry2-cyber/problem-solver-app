@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Problem Solver App</title>
+<style>
+/* --- Body & Layout --- */
+body {
+    font-family: 'Arial', sans-serif;
+    background: linear-gradient(135deg, #ffe6f0, #cce7ff);
+    display: flex;
+    justify-content: center;
+    padding-top: 50px;
+}
+
+/* --- Container --- */
+.container {
+    background: #fff3e6;
+    padding: 30px 40px;
+    border-radius: 20px;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+    width: 500px;
+    text-align: center;
+}
+
+/* --- Heading --- */
+h1 {
+    color: #ff4d6d;
+    margin-bottom: 20px;
+    font-size: 30px;
+}
+
+/* --- Inputs & select --- */
+input, select {
+    padding: 12px;
+    width: 70%;
+    margin-bottom: 15px;
+    border: 2px solid #ff6f61;
+    border-radius: 10px;
+    outline: none;
+    background-color: #fff8f0;
+}
+
+input:focus, select:focus {
+    border-color: #ff3b2f;
+    box-shadow: 0 0 5px #ff3b2f;
+}
+
+/* --- Buttons --- */
+button {
+    padding: 10px 15px;
+    border: none;
+    background: #ff6f61;
+    color: #fff;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 3px;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #ff3b2f;
+}
+
+/* --- Problem list --- */
+ul { list-style: none; padding: 0; margin-top: 20px; }
+
+li {
+    margin: 10px 0;
+    padding: 12px;
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: 0.3s;
+    cursor: pointer;
+}
+
+/* Hover effect */
+li:hover { transform: scale(1.02); }
+
+/* Category colors */
+li.school { background: #cce7ff; }
+li.personal { background: #ffd6e6; }
+li.fun { background: #e0ccff; }
+
+/* Solved problems */
+li.solved {
+    background: #d4edda;
+    text-decoration: line-through;
+    color: #155724;
+}
+
+/* Category label */
+.category {
+    font-weight: bold;
+    margin-right: 10px;
+}
+
+/* Progress bar */
+#progressContainer {
+    background:#e0e0e0; 
+    border-radius:10px; 
+    overflow:hidden; 
+    width:100%; 
+    height:25px; 
+    margin-bottom:20px;
+}
+#progressBar { 
+    height:100%; 
+    width:0%; 
+    background: linear-gradient(90deg, #4caf50, #81c784); 
+    transition:0.5s; 
+}
+
+/* Fade-in animation */
+@keyframes fadeIn {
+    0% {opacity: 0; transform: translateY(-10px);}
+    100% {opacity: 1; transform: translateY(0);}
+}
+li { animation: fadeIn 0.5s ease-in; }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>📝 Problem Solver App</h1>
+
+  <input type="text" id="problemInput" placeholder="Enter your problem">
+  <select id="category">
+    <option value="school">🎓 School</option>
+    <option value="personal">💖 Personal</option>
+    <option value="fun">🎮 Fun</option>
+  </select>
+  <button onclick="addProblem()">Add Problem</button>
+
+  <h3>Progress:</h3>
+  <div id="progressContainer">
+      <div id="progressBar"></div>
+  </div>
+
+  <h3>Filter by Category:</h3>
+  <button onclick="filterCategory('all')">All</button>
+  <button onclick="filterCategory('school')">🎓 School</button>
+  <button onclick="filterCategory('personal')">💖 Personal</button>
+  <button onclick="filterCategory('fun')">🎮 Fun</button>
+
+  <ul id="problemList"></ul>
+</div>
+
+<!-- Confetti library -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+
+<script>
+// --- JavaScript ---
+let problems = JSON.parse(localStorage.getItem("problems")) || [];
+let currentFilter = 'all';
+
+// Load problems
+function loadProblems() {
+    const list = document.getElementById("problemList");
+    list.innerHTML = "";
+    problems.forEach((p, index) => {
+        if(currentFilter !== 'all' && p.category !== currentFilter) return;
+        const li = document.createElement("li");
+        li.className = p.category + (p.status === "Solved" ? " solved" : "");
+        li.innerHTML = `<span class="category">[${p.category}]</span> ${p.problem}`;
+        const btn = document.createElement("button");
+        btn.textContent = p.status === "Solved" ? "✔️" : "Solve";
+        btn.onclick = () => markSolved(index);
+        li.appendChild(btn);
+        list.appendChild(li);
+    });
+    updateProgress();
+}
+
+// Add a problem
+function addProblem() {
+    const problemText = document.getElementById("problemInput").value.trim();
+    const category = document.getElementById("category").value;
+    if(!problemText) return alert("Enter a problem!");
+    problems.push({ problem: problemText, category, status: "Pending" });
+    localStorage.setItem("problems", JSON.stringify(problems));
+    document.getElementById("problemInput").value = "";
+    loadProblems();
+}
+
+// Mark solved
+function markSolved(index) {
+    problems[index].status = "Solved";
+    localStorage.setItem("problems", JSON.stringify(problems));
+    loadProblems();
+    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+}
+
+// Filter
+function filterCategory(cat) {
+    currentFilter = cat;
+    loadProblems();
+}
+
+// Progress bar
+function updateProgress() {
+    if(problems.length === 0) {
+        document.getElementById("progressBar").style.width = "0%";
+        return;
+    }
+    const solved = problems.filter(p => p.status === "Solved").length;
+    const percent = Math.round((solved / problems.length) * 100);
+    document.getElementById("progressBar").style.width = percent + "%";
+}
+
+// Initial load
+loadProblems();
+</script>
+
+</body>
+</html>
